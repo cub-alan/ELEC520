@@ -5,11 +5,19 @@
 #include <math.h>
 #include <string.h>
 
+// ==========================================
+// PACKET TYPES
+// ==========================================
+
 enum PacketType : uint8_t {
   Pressure = 1,
   Humidity = 2,
   Light = 3
 };
+
+// ==========================================
+// PACKET STRUCTURES
+// ==========================================
 
 typedef struct __attribute__((packed)) {
   uint8_t type;
@@ -32,6 +40,10 @@ typedef struct __attribute__((packed)) {
   float   light;
 } Light_Data;
 
+// ==========================================
+// LORA PIN CONFIGURATION
+// ==========================================
+
 #define LORA_NSS  41
 #define LORA_DIO1 39
 #define LORA_RST  42
@@ -44,13 +56,22 @@ SX1262 radio = new Module(
   LORA_RST,
   LORA_BUSY
 );
+
 constexpr size_t MAX_PKT = 32;
 
 volatile bool rxFlag = false;
 
+// ==========================================
+// INTERRUPT
+// ==========================================
+
 void IRAM_ATTR onPacket() {
   rxFlag = true;
 }
+
+// ==========================================
+// JSON FUNCTIONS
+// ==========================================
 
 void printFloat(float v, int decimals) {
 
@@ -64,6 +85,7 @@ void printFloat(float v, int decimals) {
 }
 
 void startJson(const char *board, float rssi, float snr) {
+
   Serial.print("{\"board\":\"");
   Serial.print(board);
 
@@ -74,11 +96,46 @@ void startJson(const char *board, float rssi, float snr) {
   printFloat(snr, 1);
 
   Serial.print(",\"data\":{");
+
 }
 
 void endJson() {
   Serial.println("}}");
 }
+
+// ==========================================
+// TERMINAL OUTPUT HEADER
+// ==========================================
+
+void printReceivedData(
+  const char *board,
+  float rssi,
+  float snr
+) {
+
+  Serial.println();
+  Serial.println("========================================");
+  Serial.println("          LORA PACKET RECEIVED");
+  Serial.println("========================================");
+
+  Serial.print("Sensor Board: ");
+  Serial.println(board);
+
+  Serial.print("RSSI: ");
+  Serial.print(rssi, 1);
+  Serial.println(" dBm");
+
+  Serial.print("SNR: ");
+  Serial.print(snr, 1);
+  Serial.println(" dB");
+
+  Serial.println("----------------------------------------");
+
+}
+
+// ==========================================
+// PACKET HANDLING
+// ==========================================
 
 void handlePacket(
   const uint8_t *buf,
@@ -93,14 +150,47 @@ void handlePacket(
   }
 
   switch (buf[0]) {
+
+    // ======================================
+    // PRESSURE SENSOR
+    // ======================================
+
     case Pressure: {
+
       if (len != sizeof(Pressure_Data)) {
         Serial.println("# Invalid pressure packet length");
         return;
       }
+
       Pressure_Data d;
       memcpy(&d, buf, sizeof(d));
 
+      // Terminal output
+      printReceivedData("Pressure (GY-68)", rssi, snr);
+
+      Serial.print("Temperature: ");
+      Serial.print(d.temp_p, 2);
+      Serial.println(" °C");
+
+      Serial.print("Pressure: ");
+      Serial.print(d.pres);
+      Serial.println(" Pa");
+
+      Serial.print("Altitude: ");
+      Serial.print(d.alt, 2);
+      Serial.println(" m");
+
+      Serial.print("Sea Level Pressure: ");
+      Serial.print(d.sea_pres, 2);
+      Serial.println(" Pa");
+
+      Serial.print("Real Altitude: ");
+      Serial.print(d.real_alt, 2);
+      Serial.println(" m");
+
+      Serial.println("========================================");
+
+      // JSON output
       startJson("pressure", rssi, snr);
 
       Serial.print("\"temperature\":");
@@ -119,17 +209,38 @@ void handlePacket(
       printFloat(d.real_alt, 2);
 
       endJson();
+
       return;
     }
 
+    // ======================================
+    // HUMIDITY SENSOR
+    // ======================================
+
     case Humidity: {
+
       if (len != sizeof(Humidity_Data)) {
         Serial.println("# Invalid humidity packet length");
         return;
       }
+
       Humidity_Data d;
       memcpy(&d, buf, sizeof(d));
 
+      // Terminal output
+      printReceivedData("Humidity", rssi, snr);
+
+      Serial.print("Temperature: ");
+      Serial.print(d.temp_h, 2);
+      Serial.println(" °C");
+
+      Serial.print("Humidity: ");
+      Serial.print(d.humidity, 2);
+      Serial.println(" %");
+
+      Serial.println("========================================");
+
+      // JSON output
       startJson("humidity", rssi, snr);
 
       Serial.print("\"temperature\":");
@@ -139,17 +250,37 @@ void handlePacket(
       printFloat(d.humidity, 2);
 
       endJson();
+
       return;
     }
 
+    // ======================================
+    // LIGHT SENSOR
+    // ======================================
+
     case Light: {
+
       if (len != sizeof(Light_Data)) {
         Serial.println("# Invalid light packet length");
         return;
       }
+
       Light_Data d;
       memcpy(&d, buf, sizeof(d));
 
+      // Terminal output
+      printReceivedData("Light", rssi, snr);
+
+      Serial.print("Temperature: ");
+      Serial.print(d.temp_l, 2);
+      Serial.println(" °C");
+
+      Serial.print("Light Level: ");
+      Serial.println(d.light, 2);
+
+      Serial.println("========================================");
+
+      // JSON output
       startJson("light", rssi, snr);
 
       Serial.print("\"temperature\":");
@@ -159,13 +290,26 @@ void handlePacket(
       printFloat(d.light, 2);
 
       endJson();
+
       return;
     }
+
+    // ======================================
+    // UNKNOWN PACKET
+    // ======================================
+
     default:
+
       Serial.println("# Unknown packet type");
       return;
+
   }
+
 }
+
+// ==========================================
+// SETUP
+// ==========================================
 
 void setup() {
 
@@ -175,20 +319,24 @@ void setup() {
   Serial.println();
   Serial.println("Starting LoRa receiver");
 
+  // SPI configuration
   SPI.begin(7, 8, 9, LORA_NSS);
 
+  // TCXO voltage
   radio.tcxoVoltage = RadioLibTCXOVoltage_t::Voltage1V6;
 
+  // LoRa configuration
   ConfigLoRa_t loraConfig;
 
-  loraConfig.frequency = 868100000UL;  // 868.1 MHz
-  loraConfig.bandwidth = 125000UL;     // 125 kHz
+  loraConfig.frequency = 868100000UL;
+  loraConfig.bandwidth = 125000UL;
   loraConfig.spreadingFactor = 9;
-  loraConfig.codingRate = 7;           // 4/7
+  loraConfig.codingRate = 7;
   loraConfig.syncWord = RADIOLIB_SX126X_SYNC_WORD_PRIVATE;
-  loraConfig.power = 10;               // 10 dBm
+  loraConfig.power = 10;
   loraConfig.preambleLength = 8;
 
+  // Initialise radio
   int state = radio.begin(loraConfig);
 
   if (state != RADIOLIB_ERR_NONE) {
@@ -199,11 +347,15 @@ void setup() {
     while (true) {
       delay(1000);
     }
+
   }
+
   Serial.println("LoRa initialised successfully");
 
+  // Configure interrupt
   radio.setIrqAction(onPacket);
 
+  // Start receiving
   state = radio.startReceive();
 
   if (state != RADIOLIB_ERR_NONE) {
@@ -218,12 +370,17 @@ void setup() {
   }
 
   Serial.println("Receiver ready");
+  Serial.println("Waiting for sensor packets...");
 
 }
 
+// ==========================================
+// MAIN LOOP
+// ==========================================
+
 void loop() {
 
-  // Check whether a packet has arrived
+  // Wait for received packet
   if (!rxFlag) {
     return;
   }
@@ -231,6 +388,7 @@ void loop() {
   // Reset interrupt flag
   rxFlag = false;
 
+  // Get packet length
   size_t len = radio.getPacketLength();
 
   if (len == 0 || len > MAX_PKT) {
@@ -242,15 +400,18 @@ void loop() {
     return;
   }
 
+  // Receive packet
   uint8_t buf[MAX_PKT];
 
   int state = radio.readData(buf, len);
 
   if (state == RADIOLIB_ERR_NONE) {
 
+    // Get signal information
     float rssi = radio.getRSSI();
     float snr = radio.getSNR();
 
+    // Process received data
     handlePacket(buf, len, rssi, snr);
 
   }
@@ -268,6 +429,7 @@ void loop() {
 
   }
 
+  // Restart receiver
   state = radio.startReceive();
 
   if (state != RADIOLIB_ERR_NONE) {
@@ -276,4 +438,5 @@ void loop() {
     Serial.println(state);
 
   }
+
 }
