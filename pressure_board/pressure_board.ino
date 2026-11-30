@@ -51,15 +51,17 @@ void setup() {
     return;
   }
 
-  // ESP32-WROOM I2C pins
-  Wire.begin(21, 22);
-
-  if (!bmp.begin()) {
+   if (!bmp.begin(BMP085_ULTRAHIGHRES, &Wire)) {
     Serial.println("Could not find BMP085 sensor!");
     while (1) {
       delay(10);
     }
   }
+
+  // ESP32-WROOM I2C pins
+  Wire.begin(21, 22);
+  Wire.setClock(100000);
+  delay(100);
 
   Serial.println("BMP085 sensor detected!");
 }
