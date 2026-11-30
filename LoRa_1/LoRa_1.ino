@@ -1,122 +1,116 @@
-
 #include <esp_now.h>
 #include <WiFi.h>
 #include <SPI.h>
 #include <RadioLib.h>
 
+// Put these in a shared header used by ALL four boards
+enum PacketType : uint8_t { Pressure = 1, Humidity = 2, Light = 3 };
 
-typedef struct struct_message {
-  float temp;
-  int pres;
-  float alt;
-  float sea_pres;
-  float real_alt;
-} struct_message;
+typedef struct __attribute__((packed)) {
+  uint8_t type; // Pressure
+  float   temp_p;
+  int32_t pres;
+  float   alt;
+  float   sea_pres;
+  float   real_alt;
+} Pressure_Data;
 
-struct_message receivedData;
+typedef struct __attribute__((packed)) {
+  uint8_t type; // Humidity
+  float   temp_h;
+  float   humidity;
+} Humidity_Data;
+
+typedef struct __attribute__((packed)) {
+  uint8_t type;// Light
+  float   temp_l;
+  float   light;
+} Light_Data;
 
 #define LORA_NSS  41
 #define LORA_DIO1 39
 #define LORA_RST  42
 #define LORA_BUSY 40
 
-SX1262 radio = new Module(
-  LORA_NSS,
-  LORA_DIO1,
-  LORA_RST,
-  LORA_BUSY
-);
+SX1262 radio = new Module(LORA_NSS, LORA_DIO1, LORA_RST, LORA_BUSY);
 
-void OnDataRecv(const esp_now_recv_info_t *info,const uint8_t *incomingData,int len) {
+constexpr size_t MAX_PKT = 32;
+struct Packet { uint8_t len; uint8_t data[MAX_PKT]; };
+QueueHandle_t txQueue;
 
-  // Check received data size
-  if (len != sizeof(receivedData)) {
-    Serial.println("Incorrect data size received");
-    return;
+void onReceive(const esp_now_recv_info_t *info, const uint8_t *data, int len) {
+  if (len < 1 || len > (int)MAX_PKT) return;
+
+  size_t expected;
+  switch (data[0]) {
+    case Pressure: 
+      expected = sizeof(Pressure_Data);
+      break;
+    case Humidity: 
+      expected = sizeof(Humidity_Data); 
+      break;
+    case Light:    
+      expected = sizeof(Light_Data);    
+      break;
+    default: 
+      return;
   }
+  if ((size_t)len != expected) return;
 
-  // Copy received data into structure
-  memcpy(&receivedData, incomingData, sizeof(receivedData));
-
-  Serial.println("ESP-NOW data received!");
-
-  Serial.print("Temperature: ");
-  Serial.println(receivedData.temp);
-
-  Serial.print("Pressure: ");
-  Serial.println(receivedData.pres);
-
-  Serial.print("Altitude: ");
-  Serial.println(receivedData.alt);
-
-  Serial.print("Sea Level Pressure: ");
-  Serial.println(receivedData.sea_pres);
-
-  Serial.print("Real Altitude: ");
-  Serial.println(receivedData.real_alt);
-
-
-  int state = radio.transmit(
-    (uint8_t *)&receivedData,
-    sizeof(receivedData)
-  );
-
-  if (state == RADIOLIB_ERR_NONE) {
-    Serial.println("LoRa transmission successful!");
-  }
-  else {
-    Serial.print("LoRa transmission failed. Code: ");
-    Serial.println(state);
-  }
+  Packet p;
+  p.len = len;
+  memcpy(p.data, data, len);
+  xQueueSend(txQueue, &p, 0);// drops if queue is full
 }
 
 void setup() {
-
   Serial.begin(115200);
   delay(1000);
 
-  Serial.println("Starting ESP-NOW to LoRa bridge");
+  txQueue = xQueueCreate(10, sizeof(Packet));
 
-  // Initialise WiFi for ESP-NOW
+  // Start LoRa first so it's ready before any packets arrive
+  SPI.begin(7, 8, 9, LORA_NSS);
+    // Configure LoRa settings
+  ConfigLoRa_t loraConfig;
+
+  loraConfig.frequency = 868100000UL;  // 868.1 MHz (Hz)
+  loraConfig.bandwidth = 125000;       // 125 kHz
+  loraConfig.spreadingFactor = 9;
+  loraConfig.codingRate = 7;           // 4/7
+  loraConfig.power = 10;               // 10 dBm
+  loraConfig.preambleLength = 8;
+
+  // Initialise the radio
+  int state = radio.begin(loraConfig);
+  if (state != RADIOLIB_ERR_NONE) {
+    Serial.print("LoRa init failed. Code: ");
+    Serial.println(state);
+    while (true) delay(1000);
+  }
+
   WiFi.mode(WIFI_STA);
   delay(100);
-
   Serial.print("XIAO MAC Address: ");
   Serial.println(WiFi.macAddress());
 
-  // Initialise ESP-NOW
   if (esp_now_init() != ESP_OK) {
-    Serial.println("ESP-NOW initialisation failed");
+    Serial.println("ESP-NOW init failed");
     while (true) delay(1000);
   }
-
-  esp_now_register_recv_cb(OnDataRecv);
-
-  Serial.println("ESP-NOW ready!");
-
-
-  SPI.begin(7, 8, 9, LORA_NSS);
-
-  Serial.println("Initialising LoRa...");
-
-  ConfigLoRa_t config;
-  config.frequency = 868.0;
-
-  int state = radio.begin(config);
-
-  if (state == RADIOLIB_ERR_NONE) {
-    Serial.println("LoRa initialised successfully!");
-  }
-  else {
-    Serial.print("LoRa initialisation failed. Code: ");
-    Serial.println(state);
-
-    while (true) delay(1000);
-  }
+  esp_now_register_recv_cb(onReceive);
 
   Serial.println("Bridge ready!");
 }
 
 void loop() {
-
+  Packet p;
+  if (xQueueReceive(txQueue, &p, portMAX_DELAY) == pdTRUE) {
+    int state = radio.transmit(p.data, p.len);
+    if (state == RADIOLIB_ERR_NONE) {
+      Serial.printf("Forwarded type %u over LoRa\n", p.data[0]);
+    } else {
+      Serial.printf("LoRa transmit failed. Code: %d\n", state);
+    }
+  }
 }

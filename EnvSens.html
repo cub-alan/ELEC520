@@ -1,0 +1,289 @@
+<!DOCTYPE html> <!-- tells the browser that it's in html -->
+<html lang="en"> 
+<head> <!-- anything in head is a setting -->
+
+    <meta name="viewport" content="width=device-width, initial-scale=1"> <!-- makes the page scale correctly to both pc and mobile -->
+    <title>Environment Sensor</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style> 
+
+    body{
+        font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+        background: #99e7ff;
+        color: #000000;
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        background-image: url('Map.png');
+        background-size: cover;
+        background-position: center;
+        min-height: 100vh;
+    }
+
+    .content-box{
+        width: 85%;
+        max-width: 1400px;
+        background-color: #ffffff;
+        align-items: center;
+        margin-left: auto;
+        margin-right: auto;
+        margin-top: 80px;
+        margin-bottom: 0;
+        min-height: 100vh;
+        border-radius: 12px 12px 12px 12px;
+    }
+
+    text{
+        font-size: 16px;
+        margin: 20px;
+        color: #000000;
+        letter-spacing: 1px;
+    }
+    textgreyed{
+        font-size: 16px;
+        margin: 20px;
+        color: #3e3e3ecc;
+        letter-spacing: 1px;
+        text-align: center;
+        display: block;
+        margin: 0 auto;
+    }
+
+    h1{
+        font-size: 24px;
+        margin: 0;
+        color: #000000;
+        text-transform: uppercase;
+        text-decoration: underline;
+        font-weight: bold;
+        letter-spacing: 1px;
+        text-align: center;
+
+    }
+
+    h2{
+        font-size: 12px;
+        margin: 0;
+        color: #555555e0;
+        letter-spacing: 2px;
+    }
+
+    .container{
+        width: 100%;
+    }
+
+    .topnav{
+        width: 100%;
+        height: 90px;
+        background-color: #ffffff;
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-bottom: 1px solid #dddddd;
+    }
+
+    .dropdown{
+        position: absolute;
+        left: 20px;
+        top: 50%;
+        transform: translateY(-50%);
+    }
+
+    .dropbtn{
+        background-color: transparent;
+        color: black;
+        font-size: 32px;
+        min-width: 60px;
+        border: none;
+        cursor: pointer;
+        transition: 0.2s;
+    }
+
+    .dropdown-content{
+        display: none;
+        position: absolute;
+        top: 55px;
+        left: 0;
+        background-color: #ffffff;
+        min-width: 200px;
+        border: 1px solid #dddddd;
+        z-index: 10;
+        text-align: center;
+    }
+
+    .dropdown-content.show{
+    display: block;
+    }
+  
+    .dropdown-content div,
+    .dropdown-content a{
+        display: block;
+        padding: 10px;
+        cursor: pointer;
+        color: black;
+        text-decoration: none;
+        transition: 0.2s;
+    }
+
+    .home-btn {
+        background: none;
+        border: none;
+        padding: 0;
+        font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+        font-size: 40px;
+        color: #000000;
+        text-transform: uppercase;
+        text-decoration: underline;
+        font-weight: bold;
+        letter-spacing: 1px;
+        cursor: pointer;
+    }
+
+    .back-btn {
+        background: none;
+        border: none;
+        padding: 20px;
+        font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+        font-size: 24px;
+        color: #000000;
+        letter-spacing: 1px;
+        cursor: pointer;
+    }
+
+    .back-btn:hover {
+        opacity: 0.6;
+    }
+
+    .date-btn:hover {
+        opacity: 0.6;
+    }
+
+    .date-btn {
+        background: none;
+        border: none;
+        font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+        font-size: 24px;
+        color: #000000;
+        letter-spacing: 1px;
+        cursor: pointer;
+        text-align: center;
+
+        display: block;
+        margin: 0 auto;
+    }
+
+    .home-btn:hover {
+        opacity: 0.6;
+    }
+
+    .spacer{
+        height: 40px;
+    }
+
+    .home-btn:hover {
+        text-decoration: bold;
+    }
+
+
+    #Home,
+    #Sensor_Board_1,
+    #Sensor_Board_2,
+    #Sensor_Board_3
+
+</style>
+</head>
+    
+<body>
+
+<div class="container">
+
+   <div class="topnav">
+
+
+    <div class="dropdown">
+        <button class="dropbtn" onclick="toggleMenu()">=</button> 
+        <div class="dropdown-content" id="dropdownMenu">
+            <div onclick="showPage('Home')">Home</div>
+            <div onclick="showPage('Sensor_Board_1')">Sensor Board 1</div>
+            <div onclick="showPage('Sensor_Board_2')">Sensor Board 2</div>
+            <div onclick="showPage('Sensor_Board_3')">Sensor Board 3</div>
+        </div>
+    </div>
+
+    <button class="home-btn" onclick="showPage('Home')">
+        ENVIRONMENT SENSOR
+    </button>
+
+
+    </div>
+
+    <div class="content-box">
+
+    <div id="Home">
+        <div class="spacer"></div>
+        <h1>Environment Sensor</h1>
+        <text></text>
+    </div>
+
+    <div id="Sensor_Board_1" style="display:none;"> 
+        <div class="spacer"></div>
+        <h1>Sensor Board 1</h1>
+        <text></text>
+    </div>
+
+    <div id="Sensor_Board_2" style="display:none;"> 
+        <div class="spacer"></div>
+        <h1>Sensor Board 2</h1>
+        <text></text>
+    </div>
+
+    <div id="Sensor_Board_3" style="display:none;"> 
+        <div class="spacer"></div>
+        <h1>Sensor Board 3</h1>
+        <text></text>
+    </div>
+</div>
+
+<script>
+
+    function toggleMenu() {
+        document.getElementById("dropdownMenu").classList.toggle("show");
+    }
+
+    function closeMenu() {
+        document.getElementById("dropdownMenu").classList.remove("show");
+    }
+
+    function showPage(pageName) {
+
+        const pages = [
+            "Home",
+            "Sensor_Board_1",
+            "Sensor_Board_2",
+            "Sensor_Board_3"
+        ];
+
+        pages.forEach(page => {
+            document.getElementById(page).style.display = "none";
+        });
+
+        document.getElementById(pageName).style.display = "block";
+
+        closeMenu();
+    }
+
+    window.onclick = function(event) {
+
+        if (!event.target.matches('.dropbtn')) {
+            closeMenu();
+        }
+
+    }
+
+</script>
+
+</body>
+
+</html>
