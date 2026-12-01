@@ -80,6 +80,8 @@ void setup() {
   loraConfig.codingRate = 7;           // 4/7
   loraConfig.power = 10;               // 10 dBm
   loraConfig.preambleLength = 8;
+  radio.tcxoVoltage = RadioLibTCXOVoltage_t::Voltage1V6;
+  loraConfig.syncWord = RADIOLIB_SX126X_SYNC_WORD_PRIVATE;
 
   // Initialise the radio
   int state = radio.begin(loraConfig);

@@ -6,15 +6,18 @@
 //E0:72:A1:F9:FE:80
 uint8_t broadcastAddress[] = {0xE0, 0x72, 0xA1, 0xF9, 0xFE, 0x80};
 
-typedef struct struct_message {
-  float temp;
-  int pres;
-  float alt;
-  float sea_pres;
-  float real_alt;
-} struct_message;
+enum PacketType : uint8_t { Pressure = 1, Humidity = 2, Light = 3 };
 
-struct_message myData;
+typedef struct __attribute__((packed)) {
+  uint8_t type;
+  float   temp_p;
+  int32_t pres;
+  float   alt;
+  float   sea_pres;
+  float   real_alt;
+} Pressure_Data;
+
+Pressure_Data myData;
 
 esp_now_peer_info_t peerInfo;
 
@@ -69,15 +72,15 @@ void setup() {
 void loop() {
   
   // Read sensor values
-  myData.temp = bmp.readTemperature();
-  myData.pres = bmp.readPressure();
-  myData.alt = bmp.readAltitude();
+  myData.type     = Pressure;
+  myData.temp_p   = bmp.readTemperature();
+  myData.pres     = bmp.readPressure();
+  myData.alt      = bmp.readAltitude();
   myData.sea_pres = bmp.readSealevelPressure();
   myData.real_alt = bmp.readAltitude(seaLevelPressure_hPa * 100);
-
   // Print sensor values
   Serial.print("Temperature = ");
-  Serial.print(myData.temp);
+  Serial.print(myData.temp_p);
   Serial.println(" *C");
 
   Serial.print("Pressure = ");
