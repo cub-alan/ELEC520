@@ -187,10 +187,91 @@
     }
 
 
-    #Home,
-    #Sensor_Board_1,
-    #Sensor_Board_2,
-    #Sensor_Board_3
+.sensor-container {
+    width: 85%;
+    max-width: 900px;
+    margin: 30px auto;
+}
+
+.sensor-status {
+    text-align: center;
+    color: #555;
+    margin: 20px;
+    font-size: 14px;
+}
+
+.reading-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 20px;
+    margin-top: 25px;
+}
+
+.reading-card {
+    background-color: #f4f8fa;
+    border: 1px solid #dddddd;
+    border-radius: 10px;
+    padding: 25px 15px;
+    text-align: center;
+}
+
+.reading-card h2 {
+    font-size: 14px;
+    margin-bottom: 15px;
+    color: #555555;
+    letter-spacing: 1px;
+}
+
+.reading-value {
+    font-size: 28px;
+    font-weight: bold;
+    color: #000000;
+    margin: 10px;
+}
+
+.reading-unit {
+    font-size: 14px;
+    color: #555555;
+}
+
+.signal-info {
+    margin-top: 25px;
+    padding: 15px;
+    background-color: #f4f8fa;
+    border-radius: 8px;
+    text-align: center;
+}
+
+.signal-info p {
+    display: inline-block;
+    margin: 10px 20px;
+    font-size: 14px;
+}
+
+.connection-status {
+    text-align: center;
+    margin: 20px;
+    font-size: 15px;
+    font-weight: bold;
+}
+
+.connected {
+    color: green;
+}
+
+.disconnected {
+    color: red;
+}
+
+@media (max-width: 600px) {
+    .sensor-container {
+        width: 95%;
+    }
+
+    .reading-value {
+        font-size: 24px;
+    }
+}
 
 </style>
 </head>
@@ -222,27 +303,184 @@
     <div class="content-box">
 
     <div id="Home">
+
         <div class="spacer"></div>
+
         <h1>Environment Sensor</h1>
-        <text></text>
+
+        <div class="sensor-container">
+
+            <div id="receiver-status" class="connection-status disconnected">
+                Connecting to receiver...
+            </div>
+
+            <div class="reading-grid">
+
+                <div class="reading-card">
+                    <h2>PRESSURE SENSOR</h2>
+                    <div class="reading-value" id="home-pressure">--</div>
+                    <div class="reading-unit">Pa</div>
+                </div>
+
+                <div class="reading-card">
+                    <h2>HUMIDITY SENSOR</h2>
+                    <div class="reading-value" id="home-humidity">--</div>
+                    <div class="reading-unit">%</div>
+                </div>
+
+                <div class="reading-card">
+                    <h2>LIGHT SENSOR</h2>
+                    <div class="reading-value" id="home-light">--</div>
+                    <div class="reading-unit">Light reading</div>
+                </div>
+
+            </div>
+
+            <div class="sensor-status">
+                Last packet received:
+                <span id="last-packet">None</span>
+            </div>
+
+        </div>
+
     </div>
 
-    <div id="Sensor_Board_1" style="display:none;"> 
+    <div id="Sensor_Board_1" style="display:none;">
+
         <div class="spacer"></div>
-        <h1>Sensor Board 1</h1>
-        <text></text>
+
+        <h1>Pressure Sensor (GY-68)</h1>
+
+        <div class="sensor-container">
+
+            <div id="pressure-updated" class="sensor-status">
+                Waiting for data...
+            </div>
+
+            <div class="reading-grid">
+
+                <div class="reading-card">
+                    <h2>TEMPERATURE</h2>
+                    <div class="reading-value" id="pressure-temperature">--</div>
+                    <div class="reading-unit">°C</div>
+                </div>
+
+                <div class="reading-card">
+                    <h2>PRESSURE</h2>
+                    <div class="reading-value" id="pressure-value">--</div>
+                    <div class="reading-unit">Pa</div>
+                </div>
+
+                <div class="reading-card">
+                    <h2>ALTITUDE</h2>
+                    <div class="reading-value" id="pressure-altitude">--</div>
+                    <div class="reading-unit">m</div>
+                </div>
+
+                <div class="reading-card">
+                    <h2>SEA LEVEL PRESSURE</h2>
+                    <div class="reading-value" id="pressure-sea">--</div>
+                    <div class="reading-unit">Pa</div>
+                </div>
+
+                <div class="reading-card">
+                    <h2>REAL ALTITUDE</h2>
+                    <div class="reading-value" id="pressure-real-altitude">--</div>
+                    <div class="reading-unit">m</div>
+                </div>
+
+            </div>
+
+            <div class="signal-info">
+
+                <p>RSSI: <strong id="pressure-rssi">--</strong></p>
+
+                <p>SNR: <strong id="pressure-snr">--</strong></p>
+
+            </div>
+
+        </div>
+
     </div>
 
-    <div id="Sensor_Board_2" style="display:none;"> 
+    <div id="Sensor_Board_2" style="display:none;">
+
         <div class="spacer"></div>
-        <h1>Sensor Board 2</h1>
-        <text></text>
+
+        <h1>Humidity Sensor</h1>
+
+        <div class="sensor-container">
+
+            <div id="humidity-updated" class="sensor-status">
+                Waiting for data...
+            </div>
+
+            <div class="reading-grid">
+
+                <div class="reading-card">
+                    <h2>TEMPERATURE</h2>
+                    <div class="reading-value" id="humidity-temperature">--</div>
+                    <div class="reading-unit">°C</div>
+                </div>
+
+                <div class="reading-card">
+                    <h2>HUMIDITY</h2>
+                    <div class="reading-value" id="humidity-value">--</div>
+                    <div class="reading-unit">%</div>
+                </div>
+
+            </div>
+
+            <div class="signal-info">
+
+                <p>RSSI: <strong id="humidity-rssi">--</strong></p>
+
+                <p>SNR: <strong id="humidity-snr">--</strong></p>
+
+            </div>
+
+        </div>
+
     </div>
 
-    <div id="Sensor_Board_3" style="display:none;"> 
+    <div id="Sensor_Board_3" style="display:none;">
+
         <div class="spacer"></div>
-        <h1>Sensor Board 3</h1>
-        <text></text>
+
+        <h1>Light Sensor</h1>
+
+        <div class="sensor-container">
+
+            <div id="light-updated" class="sensor-status">
+                Waiting for data...
+            </div>
+
+            <div class="reading-grid">
+
+                <div class="reading-card">
+                    <h2>TEMPERATURE</h2>
+                    <div class="reading-value" id="light-temperature">--</div>
+                    <div class="reading-unit">°C</div>
+                </div>
+
+                <div class="reading-card">
+                    <h2>LIGHT LEVEL</h2>
+                    <div class="reading-value" id="light-value">--</div>
+                    <div class="reading-unit">Light reading</div>
+                </div>
+
+            </div>
+
+            <div class="signal-info">
+
+                <p>RSSI: <strong id="light-rssi">--</strong></p>
+
+                <p>SNR: <strong id="light-snr">--</strong></p>
+
+            </div>
+
+        </div>
+
     </div>
 </div>
 
@@ -281,6 +519,286 @@
         }
 
     }
+
+    // ==========================================
+    // SENSOR DATA DISPLAY
+    // ==========================================
+
+    // Safely format sensor values
+    function formatReading(value, decimals = 2) {
+
+        if (value === null || value === undefined) {
+            return "--";
+        }
+
+        const number = Number(value);
+
+        if (!Number.isFinite(number)) {
+            return "--";
+        }
+
+        return number.toFixed(decimals);
+    }
+
+
+    // Update an HTML element
+    function updateElement(id, value) {
+
+        const element = document.getElementById(id);
+
+        if (element) {
+            element.textContent = value;
+        }
+
+    }
+
+
+    // ==========================================
+    // UPDATE PRESSURE SENSOR
+    // ==========================================
+
+    function updatePressure(packet) {
+
+        if (!packet) {
+            return;
+        }
+
+        const data = packet.data;
+
+        updateElement(
+            "pressure-temperature",
+            formatReading(data.temperature) 
+        );
+
+        updateElement(
+            "pressure-value",
+            formatReading(data.pressure, 0)
+        );
+
+        updateElement(
+            "pressure-altitude",
+            formatReading(data.altitude)
+        );
+
+        updateElement(
+            "pressure-sea",
+            formatReading(data.sea_level_pressure)
+        );
+
+        updateElement(
+            "pressure-real-altitude",
+            formatReading(data.real_altitude)
+        );
+
+        updateElement(
+            "pressure-rssi",
+            formatReading(packet.rssi, 1) + " dBm"
+        );
+
+        updateElement(
+            "pressure-snr",
+            formatReading(packet.snr, 1) + " dB"
+        );
+
+        updateElement(
+            "pressure-updated",
+            "Last received: " +
+            new Date(packet.received_at).toLocaleTimeString()
+        );
+
+        // Home page overview
+        updateElement(
+            "home-pressure",
+            formatReading(data.pressure, 0)
+        );
+
+    }
+
+
+    // ==========================================
+    // UPDATE HUMIDITY SENSOR
+    // ==========================================
+
+    function updateHumidity(packet) {
+
+        if (!packet) {
+            return;
+        }
+
+        const data = packet.data;
+
+        updateElement(
+            "humidity-temperature",
+            formatReading(data.temperature)
+        );
+
+        updateElement(
+            "humidity-value",
+            formatReading(data.humidity)
+        );
+
+        updateElement(
+            "humidity-rssi",
+            formatReading(packet.rssi, 1) + " dBm"
+        );
+
+        updateElement(
+            "humidity-snr",
+            formatReading(packet.snr, 1) + " dB"
+        );
+
+        updateElement(
+            "humidity-updated",
+            "Last received: " +
+            new Date(packet.received_at).toLocaleTimeString()
+        );
+
+        // Home page overview
+        updateElement(
+            "home-humidity",
+            formatReading(data.humidity)
+        );
+
+    }
+
+
+    // ==========================================
+    // UPDATE LIGHT SENSOR
+    // ==========================================
+
+    function updateLight(packet) {
+
+        if (!packet) {
+            return;
+        }
+
+        const data = packet.data;
+
+        updateElement(
+            "light-temperature",
+            formatReading(data.temperature)
+        );
+
+        updateElement(
+            "light-value",
+            formatReading(data.light)
+        );
+
+        updateElement(
+            "light-rssi",
+            formatReading(packet.rssi, 1) + " dBm"
+        );
+
+        updateElement(
+            "light-snr",
+            formatReading(packet.snr, 1) + " dB"
+        );
+
+        updateElement(
+            "light-updated",
+            "Last received: " +
+            new Date(packet.received_at).toLocaleTimeString()
+        );
+
+        // Home page overview
+        updateElement(
+            "home-light",
+            formatReading(data.light)
+        );
+
+    }
+
+
+    // ==========================================
+    // GET DATA FROM FLASK
+    // ==========================================
+
+    async function getSensorData() {
+
+        try {
+
+            const response = await fetch("/api/latest", {
+                cache: "no-store"
+            });
+
+            if (!response.ok) {
+                throw new Error("Failed to retrieve sensor data");
+            }
+
+            const result = await response.json();
+
+            // ----------------------------------
+            // Receiver connection status
+            // ----------------------------------
+
+            const status = document.getElementById(
+                "receiver-status"
+            );
+
+            if (result.serial_connected) {
+
+                status.textContent = "Receiver Connected";
+
+                status.className =
+                    "connection-status connected";
+
+            }
+
+            else {
+
+                status.textContent = "Receiver Disconnected";
+
+                status.className =
+                    "connection-status disconnected";
+
+            }
+
+
+            // ----------------------------------
+            // Update individual sensors
+            // ----------------------------------
+
+            updatePressure(result.sensors.pressure);
+
+            updateHumidity(result.sensors.humidity);
+
+            updateLight(result.sensors.light);
+
+
+            // ----------------------------------
+            // Latest packet received
+            // ----------------------------------
+
+            if (result.last_packet_at) {
+
+                updateElement(
+                    "last-packet",
+                    new Date(result.last_packet_at).toLocaleTimeString()
+                );
+
+            }
+
+        }
+
+        catch (error) {
+
+            console.error("Sensor data error:", error);
+
+        }
+
+    }
+
+
+    // ==========================================
+    // AUTOMATIC REFRESH
+    // ==========================================
+
+    // Get initial readings
+    getSensorData();
+
+    // Request updated readings every second
+    setInterval(getSensorData, 1000);
+
 
 </script>
 
