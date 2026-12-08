@@ -1,6 +1,8 @@
 import json
+import math
 import time
 import threading
+from collections import deque
 from copy import deepcopy
 from datetime import datetime, timezone
 
@@ -33,6 +35,17 @@ OFFLINE_AFTER_SECONDS = 60
 # Longest serial line accepted before the buffer is discarded
 MAX_LINE_BYTES = 4096
 
+# Graph history kept for the home page
+HISTORY_SECONDS = 2 * 60 * 60      # keep the last 2 hours
+HISTORY_MAX_POINTS = 10000         # per board, caps memory use
+
+# Which readings from each board are kept for the home page graphs
+GRAPH_FIELDS = {
+    "pressure": ["pressure", "temperature"],
+    "humidity": ["humidity", "temperature"],
+    "light": ["light", "temperature"]
+}
+
 
 # ==========================================
 # FLASK INITIALISATION
@@ -58,7 +71,22 @@ server_state = {
     }
 }
 
+# Graph history: (time in ms since 1970, {field: value}) for each board
+history = {
+    board: deque(maxlen=HISTORY_MAX_POINTS)
+    for board in KNOWN_BOARDS
+}
+
 data_lock = threading.Lock()
+
+
+def is_number(value):
+
+    return (
+        isinstance(value, (int, float))
+        and not isinstance(value, bool)
+        and math.isfinite(value)
+    )
 
 
 # ==========================================
@@ -94,9 +122,19 @@ def process_json_packet(line):
     # Add reception timestamp
     # (milliseconds only: some browsers, e.g. older Safari,
     #  cannot parse the 6-digit microseconds Python adds by default)
-    received_at = datetime.now(timezone.utc).isoformat(timespec="milliseconds")
+    now = datetime.now(timezone.utc)
+    received_at = now.isoformat(timespec="milliseconds")
 
     packet["received_at"] = received_at
+
+    now_ms = int(now.timestamp() * 1000)
+
+    # Only keep readings that are real numbers
+    graph_values = {
+        field: sensor_data.get(field)
+        for field in GRAPH_FIELDS[board]
+        if is_number(sensor_data.get(field))
+    }
 
     # Update the correct sensor
     with data_lock:
@@ -106,6 +144,18 @@ def process_json_packet(line):
         server_state["last_packet_at"] = received_at
 
         server_state["serial_error"] = None
+
+        # Add the reading to the graph history
+        board_history = history[board]
+
+        if graph_values:
+            board_history.append((now_ms, graph_values))
+
+        # Drop points older than the history window
+        cutoff = now_ms - HISTORY_SECONDS * 1000
+
+        while board_history and board_history[0][0] < cutoff:
+            board_history.popleft()
 
     print(f"Received {board} sensor packet")
 
@@ -239,6 +289,30 @@ def get_latest_data():
 
 
 # ==========================================
+# API: GRAPH HISTORY
+# ==========================================
+
+# The webpage loads this once, then adds new readings from /api/latest
+
+@app.route("/api/history", methods=["GET"])
+def get_history():
+
+    with data_lock:
+        boards = {
+            board: [{"t": t, **values} for t, values in history[board]]
+            for board in KNOWN_BOARDS
+        }
+
+    response = jsonify({
+        "history_seconds": HISTORY_SECONDS,
+        "boards": boards
+    })
+    response.headers["Cache-Control"] = "no-store"
+
+    return response
+
+
+# ==========================================
 # START SERVER
 # ==========================================
 
@@ -260,4 +334,3 @@ if __name__ == "__main__":
         threaded=True,
         use_reloader=False
     )
-    
