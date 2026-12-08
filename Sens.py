@@ -1,4 +1,3 @@
-
 import json
 import time
 import threading
@@ -25,6 +24,14 @@ SERVER_PORT = 8000
 
 # Known sensor boards
 KNOWN_BOARDS = ["pressure", "humidity", "light"]
+
+# Seconds without a packet before a board is reported as stale / offline
+# (the webpage uses these values too, so they only need changing here)
+STALE_AFTER_SECONDS = 15
+OFFLINE_AFTER_SECONDS = 60
+
+# Longest serial line accepted before the buffer is discarded
+MAX_LINE_BYTES = 4096
 
 
 # ==========================================
@@ -85,7 +92,9 @@ def process_json_packet(line):
         return
 
     # Add reception timestamp
-    received_at = datetime.now(timezone.utc).isoformat()
+    # (milliseconds only: some browsers, e.g. older Safari,
+    #  cannot parse the 6-digit microseconds Python adds by default)
+    received_at = datetime.now(timezone.utc).isoformat(timespec="milliseconds")
 
     packet["received_at"] = received_at
 
@@ -126,12 +135,26 @@ def serial_reader():
                 print("ESP32 serial connection established")
                 print("Waiting for LoRa packets...\n")
 
+                buffer = b""
+
                 while True:
 
-                    raw_line = ser.readline()
+                    chunk = ser.readline()
 
-                    if not raw_line:
+                    if not chunk:
                         continue
+
+                    # readline() returns a partial line if the 1 s timeout
+                    # expires mid-line, so keep adding to a buffer until
+                    # the newline arrives
+                    buffer += chunk
+
+                    if not buffer.endswith(b"\n"):
+                        if len(buffer) > MAX_LINE_BYTES:
+                            buffer = b""
+                        continue
+
+                    raw_line, buffer = buffer, b""
 
                     # Convert serial bytes into text
                     line = raw_line.decode(
@@ -143,15 +166,21 @@ def serial_reader():
                     if not line:
                         continue
 
-                    # Ignore normal ESP32 diagnostic messages
-                    # Only process lines containing JSON objects
-                    if not line.startswith("{") or not line.endswith("}"):
+                    # Ignore normal ESP32 diagnostic messages.
+                    # Take the text between the first "{" and last "}",
+                    # so a line like "Received: {...}" still works
+                    start = line.find("{")
+                    end = line.rfind("}")
+
+                    if start == -1 or end <= start:
                         continue
 
-                    print("\nJSON packet received:")
-                    print(line)
+                    json_text = line[start:end + 1]
 
-                    process_json_packet(line)
+                    print("\nJSON packet received:")
+                    print(json_text)
+
+                    process_json_packet(json_text)
 
         except (serial.SerialException, OSError) as error:
 
@@ -195,7 +224,18 @@ def get_latest_data():
     with data_lock:
         snapshot = deepcopy(server_state)
 
-    return jsonify(snapshot)
+    # Server clock and thresholds, so the webpage can work out how old
+    # each packet is even if the viewing device's clock is wrong
+    snapshot["server_time"] = datetime.now(timezone.utc).isoformat(
+        timespec="milliseconds"
+    )
+    snapshot["stale_after_seconds"] = STALE_AFTER_SECONDS
+    snapshot["offline_after_seconds"] = OFFLINE_AFTER_SECONDS
+
+    response = jsonify(snapshot)
+    response.headers["Cache-Control"] = "no-store"
+
+    return response
 
 
 # ==========================================
@@ -220,3 +260,4 @@ if __name__ == "__main__":
         threaded=True,
         use_reloader=False
     )
+    
