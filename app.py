@@ -1,3 +1,4 @@
+
 import json
 import math
 import time
@@ -15,7 +16,7 @@ from flask import Flask, jsonify, render_template
 # ==========================================
 
 # Change this to the COM port used by your LoRa receiver
-SERIAL_PORT = "COM5"
+SERIAL_PORT = "COM3"
 
 # Must match Serial.begin(115200) on the ESP32
 BAUD_RATE = 115200

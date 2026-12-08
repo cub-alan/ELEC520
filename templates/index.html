@@ -1195,8 +1195,15 @@
         catch (error) {
 
             // The Flask server itself can't be reached
-            // (laptop off, script stopped, network down)
-            status.textContent = "Cannot reach server";
+            // (laptop off, script stopped, network down,
+            //  or the HTML file was opened directly instead of through Flask)
+            if (window.location.protocol === "file:") {
+                status.textContent =
+                    "Page opened as a file: run app.py and go to http://localhost:8000";
+            }
+            else {
+                status.textContent = "Cannot reach server";
+            }
             status.className = "connection-status disconnected";
 
             console.error("Sensor data error:", error);
