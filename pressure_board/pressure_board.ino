@@ -22,7 +22,7 @@ Pressure_Data myData;
 esp_now_peer_info_t peerInfo;
 
 
-#define seaLevelPressure_hPa 1005.0
+#define seaLevelPressure_hPa 1020.0
 
 Adafruit_BMP085 bmp;
 
